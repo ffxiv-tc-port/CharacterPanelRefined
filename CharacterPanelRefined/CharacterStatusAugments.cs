@@ -640,8 +640,6 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
             if (job.IsCaster()) {
                 skillSpeedPtr->ToggleVisibility(false);
                 spellSpeedPtr->ToggleVisibility(true);
-                skillSpeedPtr->ToggleVisibility(false);
-                spellSpeedPtr->ToggleVisibility(true);
                 spsAltGcdPtr->AtkResNode.ToggleVisibility(job.AltGcd(lvl) != null);
                 spsAltGcdPtr->AtkResNode.PrevSiblingNode->ToggleVisibility(job.AltGcd(lvl) != null);
                 if (job.UsesMind()) {

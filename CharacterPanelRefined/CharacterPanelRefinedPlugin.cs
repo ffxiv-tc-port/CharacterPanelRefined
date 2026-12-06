@@ -9,7 +9,6 @@ namespace CharacterPanelRefined;
 
 public class CharacterPanelRefinedPlugin : IDalamudPlugin {
     internal Configuration Configuration { get; }
-    internal GameFunctions GameFunctions { get; }
     internal bool CtrlHeld { get; private set; }
 
     private readonly CharacterStatusAugments characterStatusAugments;
@@ -28,7 +27,6 @@ public class CharacterPanelRefinedPlugin : IDalamudPlugin {
         if (IlvlSync.DisabledReason != null)
             Service.ChatGui?.PrintError(Localization.Chat_IlvlSync_Disabled, "CharacterPanelRefined");
         configWindow = new ConfigWindow(this, pluginInterface);
-        GameFunctions = new GameFunctions();
         characterStatusAugments = new CharacterStatusAugments(this);
         itemTooltipAugments = new ItemTooltipAugments(this);
 

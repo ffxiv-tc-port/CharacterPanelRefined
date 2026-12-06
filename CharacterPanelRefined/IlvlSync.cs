@@ -120,13 +120,13 @@ public static class IlvlSync {
                 var icd = (IntPtr)icDirector;
                 // min ilvl
                 if (*(byte*)(icd + flagsOffset) >= 0x80 && *(ushort*)(icd + minIlvlOffset) > 0) {
-                    Service.PluginLog.Debug($"Using min ilvl {*(ushort*)(icd + minIlvlOffset)}");
+                    LogOnChange("min ilvl", *(ushort*)(icd + minIlvlOffset));
                     return (*(ushort*)(icd + minIlvlOffset), IlvlSyncType.Strict);
                 }
 
                 // duty is synced
                 if (((*(byte*)(icd + flagsOffset) & 0x40) == 0 || UIState.Instance()->PlayerState.IsLevelSynced) && *(ushort*)(icd + syncIlvlOffset) > 0) {
-                    Service.PluginLog.Debug($"Using duty ilvl sync {*(ushort*)(icd + syncIlvlOffset)}");
+                    LogOnChange("duty ilvl sync", *(ushort*)(icd + syncIlvlOffset));
                     return (*(ushort*)(icd + syncIlvlOffset), IlvlSyncType.Strict);
                 }
             }
@@ -137,7 +137,7 @@ public static class IlvlSync {
             var pcd = (IntPtr)pcDirector;
             // eureka / bozja is synced
             if (*(ushort*)(pcd + syncIlvlOffset) > 0) {
-                Service.PluginLog.Debug($"Using public content ilvl sync {*(ushort*)(pcd + syncIlvlOffset)}");
+                LogOnChange("public content ilvl sync", *(ushort*)(pcd + syncIlvlOffset));
                 return (*(ushort*)(pcd + syncIlvlOffset), IlvlSyncType.Strict);
             }
         }
@@ -163,10 +163,20 @@ public static class IlvlSync {
                 50 => 130,
                 _ => syncedLevel
             });
-            Service.PluginLog.Debug($"Using level based ilvl {ilvl}");
+            LogOnChange("level based ilvl", ilvl);
             return (ilvl, IlvlSyncType.LevelBased);
         }
 
+        LogOnChange("none", 0);
         return (null, IlvlSyncType.Strict);
+    }
+
+    // 角色視窗與道具提示每次更新都會問；只在（類型, 值）改變時記，進出同步各一行。只從框架執行緒呼叫。
+    private static (string Kind, uint Value) lastLogged = ("none", 0);
+
+    private static void LogOnChange(string kind, uint value) {
+        if (lastLogged == (kind, value)) return;
+        lastLogged = (kind, value);
+        Service.PluginLog?.Debug(kind == "none" ? "No ilvl sync" : $"Using {kind} {value}");
     }
 }

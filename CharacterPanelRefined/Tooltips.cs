@@ -297,7 +297,7 @@ public class Tooltips : IDisposable {
         WriteString(Entry.Speed);
     }
 
-    public void UpdateTenacity(Entry entry, in StatInfo tenMit, in StatInfo tenDmg, string suffix = "") {
+    public void UpdateTenacity(Entry entry, in StatInfo tenMit, in StatInfo tenDmg) {
         Update(Entry.Tenacity, tenMit);
         Update(Entry.Tenacity, tenDmg, "_");
         WriteString(entry);

@@ -94,8 +94,8 @@ public sealed unsafe class GearStats {
     public void Invalidate() => hasResult = false;
 
     /// <summary>
-    /// 只有在裝備內容/職業/設定變動時才重算。角色面板的 RequestedUpdate 是每幀都會來的,
-    /// 而重算一次要對每個部位的每個屬性各呼叫兩次遊戲函式,不能每幀做。
+    /// 只有在裝備內容/職業/設定變動時才重算。角色面板的 RequestedUpdate 是事件驅動的、可能一秒十來次,
+    /// 而重算一次要對每個部位的每個屬性各呼叫兩次遊戲函式,不能每次都做。
     /// </summary>
     /// <returns>這次有沒有真的重算(呼叫端據此決定要不要重組 tooltip 與重寫節點文字)。</returns>
     public bool Update(JobId job, bool allStats) {
