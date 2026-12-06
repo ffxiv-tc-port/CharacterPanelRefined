@@ -121,11 +121,13 @@ public class Tooltips : IDisposable {
         LoadLocString(Entry.MagicDefense, Localization.Tooltips_Magic_Defense_Tooltip, "\n", Localization.Tooltips_Wasting, "\n",
             Localization.Tooltips_Next_Tier);
         LoadLocString(Entry.Vitality, Localization.Tooltips_Vitality_Tooltip);
-        LoadLocString(Entry.ExpectedDamage, Localization.Tooltips_Expected_Damage);
-        LoadLocString(Entry.ExpectedHeal, Localization.Tooltips_Expected_Heal);
+        // 品級同步偵測停用時，用到同步品級的說明文字都要看得出「不知道」。
+        var syncNote = IlvlSync.DisabledReason != null ? "\n\n" + Localization.Tooltips_IlvlSync_Detection_Disabled : "";
+        LoadLocString(Entry.ExpectedDamage, Localization.Tooltips_Expected_Damage, syncNote);
+        LoadLocString(Entry.ExpectedHeal, Localization.Tooltips_Expected_Heal, syncNote);
         LoadLocString(Entry.MainStat, Localization.Tooltips_Main_Stat_Tooltip);
         WriteString(Entry.MainStat);
-        LoadLocString(Entry.ItemLevelSync, Localization.Tooltips_Item_Level_Sync);
+        LoadLocString(Entry.ItemLevelSync, Localization.Tooltips_Item_Level_Sync, syncNote);
         WriteString(Entry.ItemLevelSync);
         // 裝備明細是每次更新才組出來的,但先放一份標題進去 —— 面板還沒更新過就被 hover 到時
         // 至少是個看得懂的標題,不是空白。
@@ -225,10 +227,14 @@ public class Tooltips : IDisposable {
     /// <summary>緩衝區大小,給測試對照用。</summary>
     internal static int BufferSize => AllocationSize;
 
+    /// <summary>NaN＝算不出來（顯示「?」）；uncertain＝算得出但輸入有不知道的部分（顯示「數字?」）。</summary>
+    internal static string FormatOutput(double value, bool uncertain = false) =>
+        double.IsNaN(value) ? "?" : uncertain ? $"{value:N0}?" : value.ToString("N0");
+
     public void UpdateExpectedOutput(Entry entry, double normalOutput, double critOutput) {
         var tooltip = tooltips[entry];
-        ((TextPayload)tooltip.Payloads[keywordIndices[(entry, "NormalValue")]]).Text = normalOutput.ToString("N0");
-        ((TextPayload)tooltip.Payloads[keywordIndices[(entry, "CritValue")]]).Text = critOutput.ToString("N0");
+        ((TextPayload)tooltip.Payloads[keywordIndices[(entry, "NormalValue")]]).Text = FormatOutput(normalOutput);
+        ((TextPayload)tooltip.Payloads[keywordIndices[(entry, "CritValue")]]).Text = FormatOutput(critOutput);
         WriteString(entry);
     }
 

@@ -135,6 +135,8 @@ public class Equations {
             var lvl = uiState->PlayerState.CurrentLevel;
             var ap = uiState->PlayerState.Attributes[(int)(jobId.IsCaster() ? Attributes.AttackMagicPotency : Attributes.AttackPower)];
             var inventoryExcelData = (ushort*)((IntPtr)InventoryManager.Instance() + EquippedWeaponDataOffset);
+            if (!WeaponCacheMatchesEquipped(InventoryManager.Instance(), inventoryExcelData[WeaponEquipLevelIndex]))
+                return (double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
             var weaponBaseDamage = /* phys/magic damage */ inventoryExcelData[jobId.IsCaster() ? WeaponMagicDamageIndex : WeaponPhysicalDamageIndex]
                                    + /* hq bonus */ inventoryExcelData[WeaponHqBonusIndex];
             if (ilvlSync != null && ( /* equip lvl */ inventoryExcelData[WeaponEquipLevelIndex] > lvl || ilvlSyncType == IlvlSyncType.Strict)) {
@@ -165,6 +167,29 @@ public class Equations {
             Service.PluginLog.Warning(e, "Failed to calculate raw damage");
             return (0, 0, 0, 0, 0, 0);
         }
+    }
+
+    private static readonly HashSet<(uint, int, ushort)> reportedWeaponMismatches = new();
+
+    /// <summary>
+    /// 寫死位移的一致性守衛：快取裡的裝備等級要等於主手武器在 Item 表的 LevelEquip。
+    /// 驗不了（容器取不到、沒裝武器、查無此列）就回 true＝維持原行為；只有確定對不上才回 false。
+    /// </summary>
+    private static unsafe bool WeaponCacheMatchesEquipped(InventoryManager* im, ushort cachedEquipLevel) {
+        // 測試與 CS 解不到位址時不呼叫原生函式。
+        if (im == null || InventoryManager.MemberFunctionPointers.GetInventoryContainer == null)
+            return true;
+        var container = im->GetInventoryContainer(InventoryType.EquippedItems);
+        if (container == null || !container->IsLoaded || container->Size <= 0 || container->Items == null)
+            return true;
+        var itemId = container->Items[0].ItemId;
+        if (itemId == 0 || Service.DataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId) is not { } item)
+            return true;
+        if (item.LevelEquip == cachedEquipLevel)
+            return true;
+        if (reportedWeaponMismatches.Add((itemId, item.LevelEquip, cachedEquipLevel)))
+            Service.PluginLog?.Information($"預估傷害：武器資料快取對不上（道具 {itemId} 裝備等級 {item.LevelEquip}，快取讀到 {cachedEquipLevel}；位移 {EquippedWeaponDataOffset} 可能已失效），顯示「?」");
+        return false;
     }
 
     public static unsafe void CalcHp(UIState* uiState, JobId jobId, out double hpPerVitality, out double hpModifier) {

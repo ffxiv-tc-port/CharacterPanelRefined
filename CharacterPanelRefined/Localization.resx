@@ -165,6 +165,12 @@ Any item with an ilvl higher than the limit will lose all its melds and its stat
     <data name="Chat_Layout_Mismatch" xml:space="preserve">
         <value>The character window layout differs from what this plugin expects (possibly a game update), so nothing was added to it this time. The window itself works as usual; see /xllog for details.</value>
     </data>
+    <data name="Chat_IlvlSync_Disabled" xml:space="preserve">
+        <value>Item level sync detection is disabled: the game code differs from what this plugin expects (possibly a game update). The item level sync row and average damage/healing may be inaccurate and are marked with "?". Everything else works as usual; see /xllog for details.</value>
+    </data>
+    <data name="Tooltips_IlvlSync_Detection_Disabled" xml:space="preserve">
+        <value>{@Red}Item level sync detection disabled (?){@Clear} - this value may not reflect the current sync.</value>
+    </data>
     <data name="Config_Character_Panel_Refined_Config" xml:space="preserve">
         <value>Character Panel Refined Config</value>
     </data>

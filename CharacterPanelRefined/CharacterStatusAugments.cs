@@ -490,10 +490,13 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         tooltips.Update(Tooltips.Entry.Defense, statInfo);
 
         var (ilvlSync, ilvlSyncType) = IlvlSync.GetCurrentIlvlSync();
+        // 偵測停用又在副本／公共內容裡：同步品級不知道，列照樣顯示並標「?」，不要藏成「沒有同步」。
+        var syncUnknown = IlvlSync.IsSyncUnknown();
+        var showSyncRow = ilvlSync != null || syncUnknown;
         if (ilvlSyncPtr != null) {
-            ToggleCustomTooltipNode(ilvlSyncPtr, ilvlSync != null);
-            if (ilvlSync != null) {
-                ilvlSyncPtr->SetText($"{ilvlSync}");
+            ToggleCustomTooltipNode(ilvlSyncPtr, showSyncRow);
+            if (showSyncRow) {
+                ilvlSyncPtr->SetText(syncUnknown ? $"{ilvlSync}?" : $"{ilvlSync}");
             }
         }
 
@@ -502,7 +505,7 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         if (gearTotalPtr != null) {
             // 沒有裝等同步時「裝備等級同步」那一列是隱藏的,會在上面留一個 20px 的空行。
             // 把本列往上補回去,不要讓面板中間開一個洞。
-            var gearY = ilvlSync == null ? gearTotalBaseY - 20 : gearTotalBaseY;
+            var gearY = !showSyncRow ? gearTotalBaseY - 20 : gearTotalBaseY;
             SetNodeY((AtkResNode*)gearTotalPtr, gearY);
             SetNodeY(gearTotalPtr->AtkResNode.PrevSiblingNode, gearY);
             if (gearTotalCollPtr != null)
@@ -563,12 +566,12 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
             var (avgDamage, normalDamage, critDamage, avgHeal, normalHeal, critHeal) =
                 Equations.CalcExpectedOutput(uiState, jobId, det, critDmg, critRate, dh, ten, levelModifier, ilvlSync, ilvlSyncType);
             if (expectedDamagePtr != null) {
-                expectedDamagePtr->SetText($"{avgDamage:N0}");
+                expectedDamagePtr->SetText(Tooltips.FormatOutput(avgDamage, syncUnknown));
                 tooltips.UpdateExpectedOutput(Tooltips.Entry.ExpectedDamage, normalDamage, critDamage);
             }
 
             if (expectedHealPtr != null) {
-                expectedHealPtr->SetText($"{avgHeal:N0}");
+                expectedHealPtr->SetText(Tooltips.FormatOutput(avgHeal, syncUnknown));
                 tooltips.UpdateExpectedOutput(Tooltips.Entry.ExpectedHeal, normalHeal, critHeal);
             }
         }

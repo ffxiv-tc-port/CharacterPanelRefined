@@ -186,6 +186,24 @@ namespace CharacterPanelRefined {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Item level sync detection is disabled: the game code differs....
+        /// </summary>
+        internal static string Chat_IlvlSync_Disabled {
+            get {
+                return ResourceManager.GetString("Chat_IlvlSync_Disabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {@Red}Item level sync detection disabled (?){@Clear} - this ....
+        /// </summary>
+        internal static string Tooltips_IlvlSync_Detection_Disabled {
+            get {
+                return ResourceManager.GetString("Tooltips_IlvlSync_Detection_Disabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The character window layout differs from what this plugin expects....
         /// </summary>
         internal static string Chat_Layout_Mismatch {

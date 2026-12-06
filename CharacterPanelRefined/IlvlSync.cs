@@ -27,28 +27,46 @@ public static class IlvlSync {
     private static ReadOnlySpan<byte> CmpWordRbxR12 => [0x66, 0x44, 0x39, 0xA3];
     private static ReadOnlySpan<byte> JeRel32 => [0x0F, 0x84];
 
-    // 只在插件建構子寫一次；0＝沒有初始化，不讀導演。
+    // 只在插件建構子寫一次；0＝沒有初始化或推導失敗，不讀導演（不是猜位移）。
     private static int flagsOffset;
     private static int minIlvlOffset;
     private static int syncIlvlOffset;
 
+    /// <summary>推導失敗的原因；null＝偵測正常。非 null 時只停用品級同步偵測，其餘功能照常。</summary>
+    public static string? DisabledReason { get; private set; }
+
     /// <summary>
-    /// 從遊戲碼讀出三個位移，任何一步對不上就擲例外讓插件載入失敗，不帶著猜的位移跑。
-    /// 只能從插件建構子（同步載入路徑）呼叫。推導見 commit 訊息。
+    /// 從遊戲碼讀出三個位移；任何一步對不上就三個都留 0（不讀導演）並記 Warning，不擲例外。
+    /// 只能從插件建構子呼叫。推導見 commit 訊息。
     /// </summary>
     public static unsafe void Initialize(ISigScanner scanner) {
-        // 讀掃描器自己的 .text 視圖（Dalamud 的服務實例是檔案複本），與特徵碼比對的是同一份位元組。
-        var text = new ReadOnlySpan<byte>((void*)scanner.TextSectionBase, scanner.TextSectionSize);
-        var (flags, min, sync) = Derive(text, TextIndex(scanner, InstanceDirectorSig), TextIndex(scanner, PublicDirectorSig));
-        flagsOffset = flags;
-        minIlvlOffset = min;
-        syncIlvlOffset = sync;
-        Service.PluginLog.Information($"品級同步位移：旗標 +0x{flags:X}、最低品級 +0x{min:X}、同步品級 +0x{sync:X}（從遊戲碼讀出）");
+        try {
+            // 讀掃描器自己的 .text 視圖（Dalamud 的服務實例是檔案複本），與特徵碼比對的是同一份位元組。
+            var text = new ReadOnlySpan<byte>((void*)scanner.TextSectionBase, scanner.TextSectionSize);
+            var (flags, min, sync) = Derive(text, TextIndex(scanner, InstanceDirectorSig), TextIndex(scanner, PublicDirectorSig));
+            flagsOffset = flags;
+            minIlvlOffset = min;
+            syncIlvlOffset = sync;
+            DisabledReason = null;
+            Service.PluginLog?.Information($"品級同步位移：旗標 +0x{flags:X}、最低品級 +0x{min:X}、同步品級 +0x{sync:X}（從遊戲碼讀出）");
+        } catch (Exception e) {
+            flagsOffset = minIlvlOffset = syncIlvlOffset = 0;
+            DisabledReason = e.Message;
+            Service.PluginLog?.Warning(e, $"品級同步偵測停用，其餘功能照常：{e.Message}");
+        }
+    }
+
+    /// <summary>偵測停用、而且身在有導演的內容裡＝同步品級「不知道」（不是「沒有」）。</summary>
+    public static unsafe bool IsSyncUnknown() {
+        if (DisabledReason == null) return false;
+        var ef = EventFramework.Instance();
+        if (ef == null) return false;
+        return ef->GetInstanceContentDirector() != null || ef->GetPublicContentDirector() != null;
     }
 
     private static int TextIndex(ISigScanner scanner, string sig) {
         if (!scanner.TryScanText(sig, out var address))
-            throw new InvalidOperationException($"品級同步：遊戲碼裡找不到特徵碼「{sig}」（多半是遊戲改版），為避免讀錯位移，插件不載入。");
+            throw new InvalidOperationException($"品級同步：遊戲碼裡找不到特徵碼「{sig}」（多半是遊戲改版），為避免讀錯位移，停用品級同步偵測。");
         return checked((int)((long)address - (long)scanner.Module.BaseAddress - scanner.TextSectionOffset));
     }
 
@@ -93,7 +111,7 @@ public static class IlvlSync {
     }
 
     private static InvalidOperationException Fail(string why) =>
-        new($"品級同步：{why}。遊戲碼與插件的假設不一致（多半是遊戲改版），為避免讀錯位移，插件不載入。");
+        new($"品級同步：{why}。遊戲碼與插件的假設不一致（多半是遊戲改版），為避免讀錯位移，停用品級同步偵測。");
 
     public static unsafe (uint?, IlvlSyncType) GetCurrentIlvlSync() {
         var icDirector = syncIlvlOffset != 0 && EventFramework.Instance() != null ? EventFramework.Instance()->GetInstanceContentDirector() : null;
