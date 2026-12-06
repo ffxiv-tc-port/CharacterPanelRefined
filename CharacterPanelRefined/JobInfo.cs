@@ -212,23 +212,27 @@ public static class JobInfo {
         };
 }
 
-public record AlternateGcd(int Gcd, string Name) {
-    public static readonly AlternateGcd FireIII = new(350, Localization.Panel_FireIII_GCD);
-    public static readonly AlternateGcd RubyRite = new(300, Localization.Panel_RubyRite_GCD);
-    public static readonly AlternateGcd BlizzardInCyan = new(330, Localization.Panel_BlizzardInCyan_GCD);
+// Name／Abbrev 存資源鍵、每次讀時照目前語系取：static readonly 實例只建一次，存字串會停在第一次存取時的語言。
+public record AlternateGcd(int Gcd, string NameKey) {
+    public string Name => Localization.ResourceManager.GetString(NameKey, Localization.Culture) ?? NameKey;
+    public static readonly AlternateGcd FireIII = new(350, nameof(Localization.Panel_FireIII_GCD));
+    public static readonly AlternateGcd RubyRite = new(300, nameof(Localization.Panel_RubyRite_GCD));
+    public static readonly AlternateGcd BlizzardInCyan = new(330, nameof(Localization.Panel_BlizzardInCyan_GCD));
 }
 
-public record GcdModifier(int Mod, string Name, string Abbrev, bool Passive) {
-    public static readonly GcdModifier EnhancedShifu = new(13, Localization.Buff_Shifu, Localization.Buff_Shifu, true);
-    public static readonly GcdModifier Shifu = new(10, Localization.Buff_Shifu, Localization.Buff_Shifu, true);
-    public static readonly GcdModifier Huton = new(15, Localization.Buff_Huton, Localization.Buff_Huton, true);
-    public static readonly GcdModifier EnhancedGreasedLightning3 = new(20, Localization.Buff_GreasedLightning, Localization.Buff_GreasedLightning_Abbrev, true);
-    public static readonly GcdModifier EnhancedGreasedLightning2 = new(15, Localization.Buff_GreasedLightning, Localization.Buff_GreasedLightning_Abbrev, true);
-    public static readonly GcdModifier EnhancedGreasedLightning1 = new(10, Localization.Buff_GreasedLightning, Localization.Buff_GreasedLightning_Abbrev, true);
-    public static readonly GcdModifier GreasedLightning = new(5, Localization.Buff_GreasedLightning, Localization.Buff_GreasedLightning_Abbrev, true);
-    public static readonly GcdModifier ArmysPaeon = new (16, Localization.Buff_ArmysPaeon, Localization.Buff_ArmysPaeon_Abbrev, false);
-    public static readonly GcdModifier LeyLines = new (15, Localization.Buff_LeyLines, Localization.Buff_LeyLines_Abbrev, false);
-    public static readonly GcdModifier PresenceOfMind = new (20, Localization.Buff_PresenceOfMind, Localization.Buff_PresenceOfMind_Abbrev, false);
-    public static readonly GcdModifier Swiftscaled = new(15, Localization.Buff_Swiftscaled, Localization.Buff_Swiftscaled_Abbrev, true);
-    public static readonly GcdModifier Hyperphantasia = new(25, Localization.Buff_Hyperphantasia, Localization.Buff_Hyperphantasia_Abbrev, false);
+public record GcdModifier(int Mod, string NameKey, string AbbrevKey, bool Passive) {
+    public string Name => Localization.ResourceManager.GetString(NameKey, Localization.Culture) ?? NameKey;
+    public string Abbrev => Localization.ResourceManager.GetString(AbbrevKey, Localization.Culture) ?? AbbrevKey;
+    public static readonly GcdModifier EnhancedShifu = new(13, nameof(Localization.Buff_Shifu), nameof(Localization.Buff_Shifu), true);
+    public static readonly GcdModifier Shifu = new(10, nameof(Localization.Buff_Shifu), nameof(Localization.Buff_Shifu), true);
+    public static readonly GcdModifier Huton = new(15, nameof(Localization.Buff_Huton), nameof(Localization.Buff_Huton), true);
+    public static readonly GcdModifier EnhancedGreasedLightning3 = new(20, nameof(Localization.Buff_GreasedLightning), nameof(Localization.Buff_GreasedLightning_Abbrev), true);
+    public static readonly GcdModifier EnhancedGreasedLightning2 = new(15, nameof(Localization.Buff_GreasedLightning), nameof(Localization.Buff_GreasedLightning_Abbrev), true);
+    public static readonly GcdModifier EnhancedGreasedLightning1 = new(10, nameof(Localization.Buff_GreasedLightning), nameof(Localization.Buff_GreasedLightning_Abbrev), true);
+    public static readonly GcdModifier GreasedLightning = new(5, nameof(Localization.Buff_GreasedLightning), nameof(Localization.Buff_GreasedLightning_Abbrev), true);
+    public static readonly GcdModifier ArmysPaeon = new (16, nameof(Localization.Buff_ArmysPaeon), nameof(Localization.Buff_ArmysPaeon_Abbrev), false);
+    public static readonly GcdModifier LeyLines = new (15, nameof(Localization.Buff_LeyLines), nameof(Localization.Buff_LeyLines_Abbrev), false);
+    public static readonly GcdModifier PresenceOfMind = new (20, nameof(Localization.Buff_PresenceOfMind), nameof(Localization.Buff_PresenceOfMind_Abbrev), false);
+    public static readonly GcdModifier Swiftscaled = new(15, nameof(Localization.Buff_Swiftscaled), nameof(Localization.Buff_Swiftscaled_Abbrev), true);
+    public static readonly GcdModifier Hyperphantasia = new(25, nameof(Localization.Buff_Hyperphantasia), nameof(Localization.Buff_Hyperphantasia_Abbrev), false);
 }

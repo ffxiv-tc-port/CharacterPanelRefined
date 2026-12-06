@@ -21,6 +21,8 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
     private bool layoutMismatchEchoed;
 
     private JobId lastJob;
+    // 替代 GCD 列的可見度跟著等級走（等級同步會跨門檻），不只跟著職業。
+    private bool lastHasAltGcd;
 
     /// <summary>「裝備屬性合計」那一列在「裝備等級同步」列有顯示時該待的 Y。</summary>
     private float gearTotalBaseY;
@@ -602,7 +604,7 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
             }
         }
 
-        if (jobId != lastJob) {
+        if (jobId != lastJob || (altGcd != null) != lastHasAltGcd) {
             UpdateCharacterPanelForJob(jobId, lvl);
         }
     }
@@ -679,6 +681,7 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         }
 
         lastJob = job;
+        lastHasAltGcd = job.AltGcd(lvl) != null;
     }
 
     internal void Update() {
