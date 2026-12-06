@@ -69,11 +69,9 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
     private AtkCollisionNode* gearTotalCollPtr;
 
     internal void OnSetup(AddonEvent type, AddonArgs args) {
-        // 進場先把節點指標全部清空,不可省略:CharacterStatus 關閉時節點樹會被銷毀,而本外掛只註冊了 PostSetup 與 PreRequestedUpdate、
-        // 沒有任何 Finalize 監聽器,關閉的那一刻沒有地方會清指標。有幾組指標只在對應 Show* 設定開啟時才重新賦值:設定從開改關後再重開面板,
-        // 那組指標會殘留指向已銷毀的節點,而本函式結尾的 characterStatusPtr = atkUnitBase 又讓 RequestedUpdate 開頭「位址不符就 ClearPointers」的防線失效。
-        // 寫入懸空節點是 AVE,try/catch 與例外隔離都攔不到。在這裡清空是安全的:無條件賦值的那些都在結尾呼叫 UpdateCharacterPanelForJob 之前補回,
-        // 條件式的那些保持 null,由各自的使用點判空。
+        // 進場先清空，不可省略（OnFinalize 之外的第二道）：幾組指標只在對應 Show* 設定開啟時才重新賦值，
+        // 殘留的會指向已銷毀的節點，而結尾的 characterStatusPtr = atkUnitBase 讓 RequestedUpdate 的位址比對擋不住。
+        // 無條件賦值的都在結尾前補回，條件式的保持 null、由使用點判空。
         ClearPointers();
 
         var atkUnitBase = (AtkUnitBase*)args.Addon.Address;
@@ -260,6 +258,12 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         UpdateCharacterPanelForJob(job, lvl);
     }
 
+    /// <summary>視窗銷毀前清掉指向它節點的指標：重開的視窗可能配在同一位址，位址比對擋不住。</summary>
+    internal void OnFinalize(AddonEvent type, AddonArgs args) {
+        if (characterStatusPtr != null && args.Addon.Address == (nint)characterStatusPtr)
+            ClearPointers();
+    }
+
     /// <summary>log 每種不符寫一次；聊天視窗整個插件生命週期只提示一次（只寫 log 使用者容易沒注意到）。</summary>
     private void ReportLayoutMismatch(string mismatch) {
         if (reportedLayoutMismatches.Add(mismatch))
@@ -283,7 +287,7 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         var component = (AtkComponentNode*)forTextNode->AtkResNode.ParentNode;
         var newCollNode = Util.CloneNode((AtkCollisionNode*)component->Component->UldManager.RootNode);
         forTextNode->AtkResNode.PrevSiblingNode->PrevSiblingNode = (AtkResNode*)newCollNode;
-        newCollNode->AtkResNode.NextSiblingNode = forTextNode->AtkResNode.PrevSiblingNode->PrevSiblingNode;
+        newCollNode->AtkResNode.NextSiblingNode = forTextNode->AtkResNode.PrevSiblingNode;
         newCollNode->AtkResNode.Y = forTextNode->AtkResNode.Y;
         newCollNode->AtkResNode.AtkEventManager.Event = null;
         component->Component->UldManager.UpdateDrawNodeList();
@@ -380,6 +384,8 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         var newLabelNode = Util.CloneNode(labelNode);
         newNumberNode->AtkResNode.PrevSiblingNode = (AtkResNode*)newLabelNode;
         newLabelNode->AtkResNode.PrevSiblingNode = prevSiblingNode;
+        if (prevSiblingNode != null)
+            prevSiblingNode->NextSiblingNode = (AtkResNode*)newLabelNode;
         newLabelNode->AtkResNode.NextSiblingNode = (AtkResNode*)newNumberNode;
         newLabelNode->AtkResNode.Y = parentNode->AtkResNode.Height - 24;
         if (!copyColor)
@@ -745,8 +751,23 @@ public sealed unsafe class CharacterStatusAugments(CharacterPanelRefinedPlugin p
         tooltips.Reload();
     }
 
+    /// <summary>只在框架執行緒呼叫（manifest CanUnloadAsync=false）。</summary>
     public void Dispose() {
         ClearPointers();
-        tooltips.Dispose();
+        // 視窗還在時，原生說明文字與自建 tooltip 參數仍指著這些緩衝區，遊戲滑過時才讀；釋放＝讀已釋放的堆積。
+        if (CharacterStatusAddonExists()) {
+            Service.PluginLog?.Information("角色視窗開著，說明文字緩衝區刻意保留不釋放（約 56 KB）");
+            tooltips.DisposeKeepingBuffers();
+        } else {
+            tooltips.Dispose();
+        }
+    }
+
+    private static bool CharacterStatusAddonExists() {
+        var stage = AtkStage.Instance();
+        if (stage == null) return false;
+        var raptureAtkUnitManager = stage->RaptureAtkUnitManager;
+        if (raptureAtkUnitManager == null) return false;
+        return raptureAtkUnitManager->GetAddonByName("CharacterStatus") != null;
     }
 }

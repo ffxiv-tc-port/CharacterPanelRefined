@@ -109,9 +109,9 @@ public sealed class ConfigWindow : IDisposable {
             }
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip(Localization.Tooltip_Show_synced_stats);
-
-            ImGui.End();
         }
+        // End 與 Begin 一定成對，不論 Begin 回什麼（停靠成沒選中的頁籤時回 false）。
+        ImGui.End();
     }
     private void ShowTooltipsTooltip() {
         if (ImGui.IsItemHovered()) {

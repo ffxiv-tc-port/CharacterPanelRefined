@@ -340,6 +340,12 @@ public class Tooltips : IDisposable {
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>放手但不釋放：原生端還指著緩衝區時用，代價是這幾塊永久留著；終結子也不會補釋放。</summary>
+    public void DisposeKeepingBuffers() {
+        allocations.Clear();
+        GC.SuppressFinalize(this);
+    }
+
     ~Tooltips() {
         ReleaseUnmanagedResources();
     }
