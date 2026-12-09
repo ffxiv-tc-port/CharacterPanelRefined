@@ -84,7 +84,7 @@ public sealed class ConfigWindow : IDisposable {
                 conf.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(Localization.Tooltip_Show_gear_contribution);
+                SetTooltip(Localization.Tooltip_Show_gear_contribution);
 
             var bGearTotalAllStats = conf.GearTotalAllStats;
             if (ImGui.Checkbox(Localization.Config_Gear_total_all_stats, ref bGearTotalAllStats)) {
@@ -92,7 +92,7 @@ public sealed class ConfigWindow : IDisposable {
                 conf.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(Localization.Tooltip_Gear_total_all_stats);
+                SetTooltip(Localization.Tooltip_Gear_total_all_stats);
 
             var bShowGearForDoHDoL = conf.ShowGearSectionForDoHDoL;
             if (ImGui.Checkbox(Localization.Config_Show_gear_section_for_DoHDoL, ref bShowGearForDoHDoL)) {
@@ -100,7 +100,7 @@ public sealed class ConfigWindow : IDisposable {
                 conf.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(Localization.Tooltip_Show_gear_section_for_DoHDoL);
+                SetTooltip(Localization.Tooltip_Show_gear_section_for_DoHDoL);
 
             var bShowSyncedStats = conf.ShowSyncedStatsOnTooltip;
             if (ImGui.Checkbox(Localization.Config_Show_synced_stats, ref bShowSyncedStats)) {
@@ -108,25 +108,28 @@ public sealed class ConfigWindow : IDisposable {
                 conf.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(Localization.Tooltip_Show_synced_stats);
+                SetTooltip(Localization.Tooltip_Show_synced_stats);
         }
         // End 與 Begin 一定成對，不論 Begin 回什麼（停靠成沒選中的頁籤時回 false）。
         ImGui.End();
     }
     private void ShowTooltipsTooltip() {
-        if (ImGui.IsItemHovered()) {
-            ImGui.BeginTooltip();
-            ImGui.TextUnformatted(Localization.Config_Override_default_tooltips_tooltip);
-            ImGui.EndTooltip();
-        }
+        if (ImGui.IsItemHovered())
+            SetTooltip(Localization.Config_Override_default_tooltips_tooltip);
     }
 
     private void UseGameLanguageTooltip() {
-        if (ImGui.IsItemHovered()) {
-            ImGui.BeginTooltip();
-            ImGui.TextUnformatted(Localization.Config_Window_Use_Game_Language_Tooltip);
-            ImGui.EndTooltip();
-        }
+        if (ImGui.IsItemHovered())
+            SetTooltip(Localization.Config_Window_Use_Game_Language_Tooltip);
+    }
+
+    // 與 ImGui.SetTooltip 同樣「後者蓋掉前者」，只多了依字級在 35 個字高處換行。
+    private static void SetTooltip(string text) {
+        ImGuiP.BeginTooltipEx(ImGuiTooltipFlags.OverridePreviousTooltip, ImGuiWindowFlags.None);
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+        ImGui.EndTooltip();
     }
 
     public void Dispose() {
