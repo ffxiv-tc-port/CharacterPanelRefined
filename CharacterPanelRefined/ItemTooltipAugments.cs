@@ -19,8 +19,10 @@ public unsafe class ItemTooltipAugments(CharacterPanelRefinedPlugin plugin) {
         if (plugin.CtrlHeld) return;
         if (!plugin.Configuration.ShowSyncedStatsOnTooltip) return;
         if (args is not AddonRequestedUpdateArgs requestedUpdateArgs) return;
+        if (requestedUpdateArgs.NumberArrayData == 0 || requestedUpdateArgs.StringArrayData == 0) return;
         var numberArrayData = ((NumberArrayData**)requestedUpdateArgs.NumberArrayData)[(int)NumberArrayType.ItemDetail];
         var stringArrayData = ((StringArrayData**)requestedUpdateArgs.StringArrayData)[(int)StringArrayType.ItemDetail];
+        if (!ArraysLookAsExpected(numberArrayData, stringArrayData)) return;
         if ((numberArrayData->IntArray[5] & 16) == 0) return;
         if ((numberArrayData->IntArray[5] & AlreadyProcessed) != 0) return; // already processed
         if (IlvlSync.GetCurrentIlvlSync() is not ({ } ilvlSync, var ilvlSyncType)) return;
@@ -124,6 +126,24 @@ public unsafe class ItemTooltipAugments(CharacterPanelRefinedPlugin plugin) {
         }
 
         numberArrayData->IntArray[5] |= AlreadyProcessed;
+    }
+
+    // 下面寫死的索引：數值 5、字串 7～9、37～42、58～62。陣列比這小＝版面變了，整段不改寫（原生提示照常）。
+    private const int MinNumberArraySize = 6;
+    private const int MinStringArraySize = 63;
+    private readonly System.Collections.Generic.HashSet<string> reportedMismatches = new();
+
+    private bool ArraysLookAsExpected(NumberArrayData* numbers, StringArrayData* strings) {
+        string? mismatch = null;
+        if (numbers == null || strings == null || numbers->IntArray == null || strings->StringArray == null)
+            mismatch = "道具提示的陣列是 null";
+        else if (numbers->Size < MinNumberArraySize || strings->Size < MinStringArraySize)
+            mismatch = $"道具提示的陣列大小與預期不符（數值 {numbers->Size}／需 ≥{MinNumberArraySize}、字串 {strings->Size}／需 ≥{MinStringArraySize}）";
+        if (mismatch == null) return true;
+        if (reportedMismatches.Add(mismatch)) {
+            Service.PluginLog?.Information($"{mismatch}，這次不改寫同步後的道具數值");
+        }
+        return false;
     }
 
     private bool ParseString(byte* ptr, [NotNullWhen(true)] out TextPayload? text) {
